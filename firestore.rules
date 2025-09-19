@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 管理者チェック関数
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == "admin@mibase.jp";
+    }
+
+    // ユーザー認証チェック
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // ユーザー固有のタスク
+    match /users/{userId}/tasks/{taskId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // クーポン関連
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 店舗情報
+    match /vendors/{vendorId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // クーポン請求
+    match /couponClaims/{claimId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+    }
+
+    // actトランザクション
+    match /actTransactions/{transactionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+    }
+  }
+}
